@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorio de Acústica: Atenuación Sonora</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-principal: #0b0f19;
+            --bg-tarjeta: #151f32;
+            --texto-principal: #f8fafc;
+            --texto-secundario: #94a3b8;
+            --color-primario: #a855f7; 
+            --color-primario-hover: #9333ea;
+            --color-exito: #22c55e;
+            --borde: #22314d;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-principal);
+            color: var(--texto-principal);
+            min-height: 100vh;
+            padding: 2rem 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .contenedor {
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #a855f7, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--texto-secundario);
+            font-size: 1.1rem;
+        }
+
+        .panel-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        @media (min-width: 768px) {
+            .panel-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .tarjeta {
+            background-color: var(--bg-tarjeta);
+            border: 1px solid var(--borde);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+
+        .tarjeta h2 {
+            font-size: 1.3rem;
+            margin-bottom: 1.5rem;
+            color: var(--color-primario);
+        }
+
+        /* Tabla de entrada de datos */
+        .tabla-datos {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 1.5rem;
+        }
+
+        .tabla-datos th, .tabla-datos td {
+            padding: 0.75rem;
+            text-align: center;
+        }
+
+        .tabla-datos th {
+            color: var(--texto-secundario);
+            font-weight: 600;
+            border-bottom: 2px solid var(--borde);
+        }
+
+        .tabla-datos td {
+            border-bottom: 1px solid var(--borde);
+        }
+
+        .input-dato {
+            width: 100%;
+            padding: 0.6rem;
+            background-color: var(--bg-principal);
+            border: 1px solid var(--borde);
+            border-radius: 8px;
+            color: var(--texto-principal);
+            font-size: 1rem;
+            text-align: center;
+            transition: border-color 0.2s;
+        }
+
+        .input-dato:focus {
+            outline: none;
+            border-color: var(--color-primario);
+        }
+
+        .btn-calcular {
+            width: 100%;
+            padding: 1rem;
+            background-color: var(--color-primario);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .btn-calcular:hover {
+            background-color: var(--color-primario-hover);
+        }
+
+        .btn-calcular:active {
+            transform: scale(0.98);
+        }
+
+        /* Sección de resultados */
+        .contenedor-resultados {
+            margin-top: 1.5rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .item-resultado {
+            background-color: var(--bg-principal);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--borde);
+            text-align: center;
+        }
+
+        .item-resultado.completo {
+            grid-column: span 2;
+            border-color: var(--color-exito);
+        }
+
+        .label-res {
+            font-size: 0.85rem;
+            color: var(--texto-secundario);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.25rem;
+        }
+
+        .val-res {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--texto-principal);
+        }
+
+        .val-res.formula {
+            color: var(--color-exito);
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        /* Contenedor de la gráfica */
+        .contenedor-grafica {
+            position: relative;
+            width: 100%;
+            height: 350px;
+        }
+
+        footer {
+            margin-top: 3rem;
+            color: var(--texto-secundario);
+            font-size: 0.9rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor">
+        <header>
+            <h1>Análisis de Atenuación Acústica</h1>
+            <p>Introduce 5 mediciones de Distancia ($d$) y Nivel de Intensidad Sonora ($\text{dB}$)</p>
+        </header>
+
+        <div class="panel-grid">
+            <div class="tarjeta">
+                <h2>Datos Recolectados</h2>
+                <table class="tabla-datos">
+                    <thead>
+                        <tr>
+                            <th>Muestra</th>
+                            <th>Distancia (m) [X]</th>
+                            <th>Decibelios (dB) [Y]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>1</td>
+                            <td><input type="number" step="any" class="input-dato posX" value="0.5"></td>
+                            <td><input type="number" step="any" class="input-dato posY" value="72.3"></td>
+                        </tr>
+                        <tr>
+                            <td>2</td>
+                            <td><input type="number" step="any" class="input-dato posX" value="1.0"></td>
+                            <td><input type="number" step="any" class="input-dato posY" value="66.8"></td>
+                        </tr>
+                        <tr>
+                            <td>3</td>
+                            <td><input type="number" step="any" class="input-dato posX" value="1.5"></td>
+                            <td><input type="number" step="any" class="input-dato posY" value="61.9"></td>
+                        </tr>
+                        <tr>
+                            <td>4</td>
+                            <td><input type="number" step="any" class="input-dato posX" value="2.0"></td>
+                            <td><input type="number" step="any" class="input-dato posY" value="58.1"></td>
+                        </tr>
+                        <tr>
+                            <td>5</td>
+                            <td><input type="number" step="any" class="input-dato posX" value="2.5"></td>
+                            <td><input type="number" step="any" class="input-dato posY" value="54.5"></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <button class="btn-calcular" onclick="procesarAjusteLineal()">Calcular y Graficar</button>
+            </div>
+
+            <div class="tarjeta" style="display: flex; flex-direction: column; justify-content: space-between;">
+                <h2>Gráfica de Tendencia y Pérdida</h2>
+                
+                <div class="contenedor-grafica">
+                    <canvas id="miGrafica"></canvas>
+                </div>
+
+                <div class="contenedor-resultados">
+                    <div class="item-resultado">
+                        <div class="label-res">Tasa de Atenuación [m]</div>
+                        <div class="val-res" id="resM">-</div>
+                    </div>
+                    <div class="item-resultado">
+                        <div class="label-res">Intensidad en Origen [b]</div>
+                        <div class="val-res" id="resB">-</div>
+                    </div>
+                    <div class="item-resultado">
+                        <div class="label-res">Coef. Determinación (r²)</div>
+                        <div class="val-res" id="resR2">-</div>
+                    </div>
+                    <div class="item-resultado">
+                        <div class="label-res">Error Típico</div>
+                        <div class="val-res" id="resErr">-</div>
+                    </div>
+                    <div class="item-resultado completo">
+                        <div class="label-res">Ecuación Teórica de la Recta</div>
+                        <div class="val-res formula" id="resEcuacion">dB = m·d + b</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Análisis matemático para laboratorios de acústica y propagación de ondas.</p>
+        </footer>
+    </div>
+
+    <script>
+        let graficoInstancia = null;
+
+        // Carga inicial automática
+        window.onload = () => {
+            procesarAjusteLineal();
+        };
+
+        function procesarAjusteLineal() {
+            const inputsX = document.querySelectorAll('.posX');
+            const inputsY = document.querySelectorAll('.posY');
+            
+            let x = [];
+            let y = [];
+            let n = 5;
+
+            for (let i = 0; i < n; i++) {
+                let valX = parseFloat(inputsX[i].value);
+                let valY = parseFloat(inputsY[i].value);
+
+                if (isNaN(valX) || isNaN(valY)) {
+                    alert("Por favor, introduce valores numéricos válidos en todas las casillas.");
+                    return;
+                }
+                x.push(valX);
+                y.push(valY);
+            }
+
+            // --- CÁLCULOS MATEMÁTICOS (Mínimos Cuadrados) ---
+            let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0, sumYY = 0;
+
+            for (let i = 0; i < n; i++) {
+                sumX += x[i];
+                sumY += y[i];
+                sumXY += x[i] * y[i];
+                sumXX += x[i] * x[i];
+                sumYY += y[i] * y[i];
+            }
+
+            let m = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX);
+            let b = (sumY - m * sumX) / n;
+
+            let numeradorR = (n * sumXY - sumX * sumY);
+            let denominadorR = Math.sqrt((n * sumXX - sumX * sumX) * (n * sumYY - sumY * sumY));
+            let r2 = denominadorR !== 0 ? Math.pow(numeradorR / denominadorR, 2) : 0;
+
+            let sumaErroresCuadrado = 0;
+            for(let i=0; i<n; i++){
+                let yEstimado = m * x[i] + b;
+                sumaErroresCuadrado += Math.pow(y[i] - yEstimado, 2);
+            }
+            let errorEstandard = Math.sqrt(sumaErroresCuadrado / (n - 2));
+
+            // Actualizar textos de los resultados en pantalla
+            document.getElementById('resM').innerText = `${m.toFixed(3)} dB/m`;
+            document.getElementById('resB').innerText = `${b.toFixed(3)} dB`;
+            document.getElementById('resR2').innerText = r2.toFixed(4);
+            document.getElementById('resErr').innerText = errorEstandard.toFixed(3);
+            
+            let signo = b >= 0 ? "+ " : "- ";
+            document.getElementById('resEcuacion').innerText = `dB = ${m.toFixed(3)}·d ${signo} ${Math.abs(b).toFixed(3)}`;
+
+            // --- CONFIGURACIÓN DE LA GRÁFICA CON CONEXIÓN DIRECTA ---
+            // Estructuramos los puntos ordenados de menor a mayor distancia para que la línea no se cruce de forma extraña
+            let puntosExperimento = x.map((val, index) => ({ x: val, y: y[index] }));
+            puntosExperimento.sort((a, b) => a.x - b.x);
+
+            const ctx = document.getElementById('miGrafica').getContext('2d');
+            
+            if (graficoInstancia) {
+                graficoInstancia.destroy();
+            }
+
+            // Usamos un gráfico del tipo 'line' en lugar de 'scatter' puro para unir los puntos directamente
+            graficoInstancia = new Chart(ctx, {
+                type: 'line', 
+                data: {
+                    datasets: [
+                        {
+                            label: 'Mediciones (dB) / Perfil de Atenuación',
+                            data: puntosExperimento,
+                            borderColor: '#a855f7',       // Color de la línea (Morado)
+                            borderWidth: 3,               // Grosor de la línea
+                            backgroundColor: '#ec4899',   // Color de los puntos individuales (Rosa)
+                            pointRadius: 6,               // Tamaño del punto
+                            pointHoverRadius: 9,          // Tamaño del punto al pasar el mouse
+                            tension: 0.2,                 // Pequeña curvatura suavizada (usa 0 si prefieres líneas 100% rectas entre puntos)
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#94a3b8' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            position: 'bottom',
+                            title: { display: true, text: 'Distancia (m)', color: '#94a3b8' },
+                            grid: { color: '#22314d' },
+                            ticks: { color: '#94a3b8' }
+                        },
+                        y: {
+                            title: { display: true, text: 'Decibelios (dB)', color: '#94a3b8' },
+                            grid: { color: '#22314d' },
+                            ticks: { color: '#94a3b8' }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
